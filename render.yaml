@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: universal-file-converter
+    env: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CLOUDMERSIVE_API_KEY
+        sync: false
+      - key: SITE_URL
+        sync: false

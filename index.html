@@ -1,0 +1,697 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="免费在线文件转换器，支持 JPG、PNG、WEBP、PDF、MP4、MP3、WAV、JSON、CSV、Word、PPT 等常用格式转换。本地浏览器极速处理，隐私安全。" />
+  <meta name="keywords" content="文件转换器,免费文件转换,PDF转换,Word转PDF,PPT转PDF,图片转PDF,MP4转MP3,JSON转XML,CSV转Excel,Malaysia file converter" />
+  <meta name="robots" content="index, follow" />
+  <meta name="theme-color" content="#0F172A" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="万能文件转换器 - 免费在线转换 PDF、图片、音视频、Office 文件" />
+  <meta property="og:description" content="大马自媒体、微商、学生刚需：100% 免费、本地浏览器极速转换，Office 文件通过安全云端转换。" />
+  <meta property="og:site_name" content="万能文件转换器" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="万能文件转换器" />
+  <meta name="twitter:description" content="免费在线转换 PDF、图片、音视频、JSON、CSV、Word、PPT 文件。" />
+  <title>万能文件转换器 - 免费在线转换 PDF、图片、音视频、Office 文件</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            base: "#0F172A",
+            panel: "#111C33",
+            line: "#24324F",
+            brand: "#38BDF8",
+            glow: "#22D3EE"
+          },
+          boxShadow: {
+            soft: "0 24px 80px rgba(2, 8, 23, .38)",
+            lift: "0 18px 55px rgba(34, 211, 238, .28)"
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    .progress-ring {
+      background:
+        radial-gradient(farthest-side, #38bdf8 94%, #0000) top/8px 8px no-repeat,
+        conic-gradient(#38bdf8 var(--progress), rgba(148, 163, 184, .18) 0);
+      -webkit-mask: radial-gradient(farthest-side, #0000 calc(100% - 8px), #000 0);
+      mask: radial-gradient(farthest-side, #0000 calc(100% - 8px), #000 0);
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-base text-slate-100 antialiased">
+  <main class="flex min-h-screen items-center justify-center px-4 py-8">
+    <section class="w-full max-w-3xl rounded-lg border border-line bg-panel/95 p-5 shadow-soft sm:p-7">
+      <header class="mb-6 text-center">
+        <h1 class="text-2xl font-semibold tracking-normal sm:text-3xl">万能文件转换器</h1>
+        <p class="mt-2 text-sm text-slate-400">大马自媒体/微商/学生刚需：100% 免费、本地浏览器极速转换，绝不泄露隐私。</p>
+      </header>
+
+      <div
+        id="dropZone"
+        class="group flex min-h-56 cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-slate-500/70 bg-slate-950/28 px-5 py-8 text-center transition duration-200 hover:border-brand hover:bg-sky-950/20"
+      >
+        <input id="fileInput" class="sr-only" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,.mp4,.wav,.mp3,.json,.csv,.doc,.docx,.ppt,.pptx,image/jpeg,image/png,image/webp,application/pdf,video/mp4,audio/wav,audio/mpeg,application/json,text/csv,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation" />
+        <div class="mb-4 grid h-14 w-14 place-items-center rounded-full bg-slate-900 text-brand ring-1 ring-slate-700 transition duration-200 group-hover:scale-105 group-hover:ring-brand/70">
+          <svg aria-hidden="true" class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0 4 4m-4-4-4 4M4 17v1.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V17" />
+          </svg>
+        </div>
+        <p class="text-base font-medium">拖放文件到这里，或点击选择</p>
+        <p id="fileMeta" class="mt-2 max-w-full truncate text-sm text-slate-400">支持图片、PDF、音视频、JSON、CSV、Word、PPT</p>
+        <div id="filePreview" class="mt-4 hidden w-full max-w-md items-center gap-3 rounded-lg border border-slate-700/80 bg-slate-950/45 p-3 text-left shadow-inner">
+          <img id="imagePreview" class="hidden h-12 w-12 shrink-0 rounded-md object-cover ring-1 ring-slate-600" alt="文件预览" />
+          <div class="min-w-0">
+            <p id="previewName" class="truncate text-sm font-medium text-slate-100"></p>
+            <p id="previewType" class="mt-0.5 text-xs text-slate-500"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-5 grid gap-4">
+        <label class="block">
+          <span class="mb-2 block text-sm font-medium text-slate-300">输出格式</span>
+          <select
+            id="formatSelect"
+            disabled
+            class="h-12 w-full rounded-lg border border-line bg-slate-950/60 px-4 text-sm text-slate-100 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <option value="">请先选择文件</option>
+          </select>
+        </label>
+
+        <button
+          id="convertButton"
+          disabled
+          class="inline-flex h-12 w-full items-center justify-center rounded-lg bg-gradient-to-r from-sky-400 via-cyan-300 to-teal-300 px-6 text-sm font-semibold text-slate-950 shadow-[0_14px_38px_rgba(34,211,238,.16)] transition duration-200 hover:-translate-y-0.5 hover:shadow-lift disabled:translate-y-0 disabled:cursor-not-allowed disabled:from-slate-700 disabled:via-slate-700 disabled:to-slate-700 disabled:text-slate-400 disabled:shadow-none"
+        >
+          开始转换
+        </button>
+      </div>
+
+      <!-- Google AdSense Placeholder 1: responsive ad slot near primary action buttons -->
+      <div class="mt-5 grid min-h-20 place-items-center rounded-lg border border-white/10 bg-white/[.045] p-3 text-center text-xs font-medium tracking-wide text-slate-500 shadow-inner backdrop-blur-md">
+        Advertisement Placeholder - Google AdSense
+      </div>
+
+      <div id="statusPanel" class="mt-5 hidden rounded-lg border border-line bg-slate-950/32 p-4">
+        <div class="flex items-center gap-4">
+          <div id="progressRing" class="progress-ring h-12 w-12 shrink-0" style="--progress: 0%"></div>
+          <div class="min-w-0 flex-1">
+            <p id="statusTitle" class="font-medium">准备转换</p>
+            <p id="statusText" class="mt-1 truncate text-sm text-slate-400">等待文件</p>
+          </div>
+          <a
+            id="downloadLink"
+            class="hidden rounded-lg border border-brand/50 px-4 py-2 text-sm font-semibold text-brand transition hover:bg-brand hover:text-slate-950"
+            download
+          >
+            下载
+          </a>
+        </div>
+      </div>
+
+      <!-- Google AdSense Placeholder 2: responsive ad slot near result/download area -->
+      <div class="mt-5 grid min-h-20 place-items-center rounded-lg border border-white/10 bg-white/[.045] p-3 text-center text-xs font-medium tracking-wide text-slate-500 shadow-inner backdrop-blur-md">
+        Advertisement Placeholder - Google AdSense
+      </div>
+    </section>
+  </main>
+
+  <div id="premiumModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 px-4 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-lg border border-white/10 bg-[#111C33] p-6 text-center shadow-soft">
+      <div class="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-full bg-cyan-400/10 text-brand ring-1 ring-cyan-300/25">
+        <svg aria-hidden="true" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2Zm10-10V7a4 4 0 0 0-8 0v4h8Z" />
+        </svg>
+      </div>
+      <h2 class="text-lg font-semibold">Cloud server conversion required.</h2>
+      <p class="mt-2 text-sm leading-6 text-slate-400">Watch a 15-s ad to unlock for free.</p>
+      <div class="mt-5 grid gap-3">
+        <button id="watchAdButton" class="h-11 rounded-lg bg-gradient-to-r from-sky-400 via-cyan-300 to-teal-300 text-sm font-semibold text-slate-950 transition hover:-translate-y-0.5 hover:shadow-lift">
+          观看广告免费解锁
+        </button>
+        <button id="closeModalButton" class="h-11 rounded-lg border border-slate-700 text-sm font-medium text-slate-300 transition hover:border-slate-500 hover:bg-slate-900">
+          稍后再说
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as pdfjsLib from "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.2.67/pdf.min.mjs";
+
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.2.67/pdf.worker.min.mjs";
+
+    const fileInput = document.getElementById("fileInput");
+    const dropZone = document.getElementById("dropZone");
+    const fileMeta = document.getElementById("fileMeta");
+    const filePreview = document.getElementById("filePreview");
+    const imagePreview = document.getElementById("imagePreview");
+    const previewName = document.getElementById("previewName");
+    const previewType = document.getElementById("previewType");
+    const formatSelect = document.getElementById("formatSelect");
+    const convertButton = document.getElementById("convertButton");
+    const statusPanel = document.getElementById("statusPanel");
+    const progressRing = document.getElementById("progressRing");
+    const statusTitle = document.getElementById("statusTitle");
+    const statusText = document.getElementById("statusText");
+    const downloadLink = document.getElementById("downloadLink");
+    const premiumModal = document.getElementById("premiumModal");
+    const watchAdButton = document.getElementById("watchAdButton");
+    const closeModalButton = document.getElementById("closeModalButton");
+
+    const formatMap = {
+      jpg: ["png", "webp", "pdf"],
+      jpeg: ["png", "webp", "pdf"],
+      png: ["jpg", "webp", "pdf"],
+      webp: ["jpg", "png", "pdf"],
+      pdf: ["txt", "png_zip", "docx_premium"],
+      mp4: ["mp3", "wav"],
+      wav: ["mp3"],
+      mp3: ["wav"],
+      json: ["xml"],
+      csv: ["xlsx"],
+      doc: ["pdf_cloud"],
+      docx: ["pdf_cloud"],
+      ppt: ["pdf_cloud"],
+      pptx: ["pdf_cloud"]
+    };
+
+    const outputLabels = {
+      jpg: "JPG 图片",
+      png: "PNG 图片",
+      webp: "WEBP 图片",
+      pdf: "PDF 文件",
+      txt: "TXT 文本",
+      png_zip: "PNG 图片包",
+      docx_premium: "Word DOCX",
+      pdf_cloud: "PDF 文件",
+      mp3: "MP3 音频",
+      wav: "WAV 音频",
+      xml: "XML 数据",
+      xlsx: "Excel XLSX"
+    };
+
+    const premiumOutputs = new Set(["docx_premium"]);
+    const cloudOutputs = new Set(["pdf_cloud"]);
+    const imageInputs = new Set(["jpg", "png", "webp"]);
+    const audioInputs = new Set(["mp4", "mp3", "wav"]);
+
+    let selectedFile = null;
+    let activeObjectUrl = null;
+    let activePreviewUrl = null;
+    let progressTimer = null;
+
+    const getExtension = (fileName) => {
+      const parts = fileName.toLowerCase().split(".");
+      return parts.length > 1 ? parts.pop() : "";
+    };
+
+    const normalizeExtension = (extension) => extension === "jpeg" ? "jpg" : extension;
+    const getBaseName = (fileName) => fileName.replace(/\.[^.]+$/, "") || "converted";
+    const getCleanOutputExtension = (format) => format.replace("_premium", "").replace("_cloud", "").replace("_zip", "");
+
+    const setDropActive = (active) => {
+      dropZone.classList.toggle("border-brand", active);
+      dropZone.classList.toggle("bg-sky-950/30", active);
+      dropZone.classList.toggle("scale-[1.01]", active);
+    };
+
+    const setProgress = (value, title, text) => {
+      progressRing.style.setProperty("--progress", `${value}%`);
+      statusTitle.textContent = title;
+      statusText.textContent = text;
+      statusPanel.classList.remove("hidden");
+    };
+
+    const resetResult = () => {
+      clearInterval(progressTimer);
+      progressRing.style.setProperty("--progress", "0%");
+      statusPanel.classList.add("hidden");
+      downloadLink.classList.add("hidden");
+      downloadLink.removeAttribute("href");
+      downloadLink.removeAttribute("download");
+
+      if (activeObjectUrl) {
+        URL.revokeObjectURL(activeObjectUrl);
+        activeObjectUrl = null;
+      }
+    };
+
+    const resetPreview = () => {
+      if (activePreviewUrl) {
+        URL.revokeObjectURL(activePreviewUrl);
+        activePreviewUrl = null;
+      }
+
+      imagePreview.classList.add("hidden");
+      imagePreview.removeAttribute("src");
+      filePreview.classList.add("hidden");
+      filePreview.classList.remove("flex");
+      previewName.textContent = "";
+      previewType.textContent = "";
+    };
+
+    const simulateProgress = () => {
+      let value = 8;
+      setProgress(value, "正在转换", "浏览器本地处理中");
+      progressTimer = setInterval(() => {
+        value = Math.min(value + Math.random() * 12, 88);
+        progressRing.style.setProperty("--progress", `${value}%`);
+      }, 220);
+    };
+
+    const updateFormatOptions = (file) => {
+      const extension = normalizeExtension(getExtension(file.name));
+      const outputs = formatMap[extension] || [];
+      formatSelect.innerHTML = "";
+
+      if (!outputs.length) {
+        formatSelect.disabled = true;
+        convertButton.disabled = true;
+        formatSelect.append(new Option("暂不支持该格式", ""));
+        return;
+      }
+
+      outputs.forEach((format) => {
+        const suffix = premiumOutputs.has(format) || cloudOutputs.has(format) ? " · Cloud" : "";
+        formatSelect.append(new Option(`${outputLabels[format]}${suffix}`, format));
+      });
+
+      formatSelect.disabled = false;
+      convertButton.disabled = false;
+    };
+
+    const selectFile = (file) => {
+      if (!file) return;
+      resetResult();
+      resetPreview();
+      selectedFile = file;
+
+      const extension = normalizeExtension(getExtension(file.name)).toUpperCase() || "未知";
+      const size = `${(file.size / 1024 / 1024).toFixed(2)} MB`;
+
+      fileMeta.textContent = `${file.name} · ${extension} · ${size}`;
+      previewName.textContent = file.name;
+      previewType.textContent = `${extension} · ${size}`;
+      filePreview.classList.remove("hidden");
+      filePreview.classList.add("flex");
+
+      if (file.type.startsWith("image/") || imageInputs.has(normalizeExtension(getExtension(file.name)))) {
+        activePreviewUrl = URL.createObjectURL(file);
+        imagePreview.src = activePreviewUrl;
+        imagePreview.classList.remove("hidden");
+      }
+
+      updateFormatOptions(file);
+    };
+
+    const loadImage = (file) => new Promise((resolve, reject) => {
+      const image = new Image();
+      const sourceUrl = URL.createObjectURL(file);
+
+      image.onload = () => {
+        URL.revokeObjectURL(sourceUrl);
+        resolve(image);
+      };
+
+      image.onerror = () => {
+        URL.revokeObjectURL(sourceUrl);
+        reject(new Error("无法读取图片"));
+      };
+
+      image.src = sourceUrl;
+    });
+
+    const imageToCanvas = async (file) => {
+      const image = await loadImage(file);
+      const canvas = document.createElement("canvas");
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+
+      const context = canvas.getContext("2d");
+      context.fillStyle = "#FFFFFF";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(image, 0, 0);
+      return canvas;
+    };
+
+    const canvasToBlob = (canvas, format) => new Promise((resolve, reject) => {
+      const mimeType = format === "jpg" ? "image/jpeg" : `image/${format}`;
+      canvas.toBlob((blob) => {
+        if (!blob) {
+          reject(new Error("图片转换失败"));
+          return;
+        }
+        resolve(blob);
+      }, mimeType, 0.92);
+    });
+
+    const imageToPdf = async (file) => {
+      const canvas = await imageToCanvas(file);
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
+      const { jsPDF } = window.jspdf;
+      const orientation = canvas.width >= canvas.height ? "landscape" : "portrait";
+      const pdf = new jsPDF({ orientation, unit: "pt", format: "a4" });
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const ratio = Math.min(pageWidth / canvas.width, pageHeight / canvas.height);
+      const width = canvas.width * ratio;
+      const height = canvas.height * ratio;
+      const x = (pageWidth - width) / 2;
+      const y = (pageHeight - height) / 2;
+      pdf.addImage(dataUrl, "JPEG", x, y, width, height);
+      return pdf.output("blob");
+    };
+
+    const convertImage = async (file, format) => {
+      if (format === "pdf") return imageToPdf(file);
+      const canvas = await imageToCanvas(file);
+      return canvasToBlob(canvas, format);
+    };
+
+    const extractTextFromPdf = async (file) => {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const pdf = await pdfjsLib.getDocument({ data: bytes }).promise;
+      const pages = [];
+
+      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+        setProgress(Math.min(92, 12 + (pageNumber / pdf.numPages) * 76), "正在提取", `正在读取第 ${pageNumber} 页`);
+        const page = await pdf.getPage(pageNumber);
+        const content = await page.getTextContent();
+        pages.push(content.items.map((item) => item.str).join(" "));
+      }
+
+      return new Blob([pages.join("\n\n")], { type: "text/plain;charset=utf-8" });
+    };
+
+    const pdfToPngZip = async (file) => {
+      if (!window.JSZip) throw new Error("图片打包库加载失败");
+
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const pdf = await pdfjsLib.getDocument({ data: bytes }).promise;
+      const zip = new JSZip();
+
+      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+        setProgress(Math.min(92, 10 + (pageNumber / pdf.numPages) * 80), "正在渲染", `正在转换第 ${pageNumber} 页`);
+        const page = await pdf.getPage(pageNumber);
+        const viewport = page.getViewport({ scale: 2 });
+        const canvas = document.createElement("canvas");
+        const context = canvas.getContext("2d");
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        await page.render({ canvasContext: context, viewport }).promise;
+
+        const blob = await canvasToBlob(canvas, "png");
+        zip.file(`page-${String(pageNumber).padStart(3, "0")}.png`, blob);
+      }
+
+      return zip.generateAsync({ type: "blob", mimeType: "application/zip" });
+    };
+
+    const decodeAudio = async (file) => {
+      const arrayBuffer = await file.arrayBuffer();
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContext) throw new Error("浏览器不支持音频处理");
+      const audioContext = new AudioContext();
+
+      try {
+        return await audioContext.decodeAudioData(arrayBuffer.slice(0));
+      } finally {
+        await audioContext.close();
+      }
+    };
+
+    const floatTo16BitPcm = (input) => {
+      const output = new Int16Array(input.length);
+      for (let i = 0; i < input.length; i += 1) {
+        const value = Math.max(-1, Math.min(1, input[i]));
+        output[i] = value < 0 ? value * 0x8000 : value * 0x7FFF;
+      }
+      return output;
+    };
+
+    const interleaveChannels = (audioBuffer) => {
+      const channelCount = Math.min(audioBuffer.numberOfChannels, 2);
+      const result = new Float32Array(audioBuffer.length * channelCount);
+
+      for (let channel = 0; channel < channelCount; channel += 1) {
+        const data = audioBuffer.getChannelData(channel);
+        for (let i = 0; i < data.length; i += 1) {
+          result[i * channelCount + channel] = data[i];
+        }
+      }
+
+      return { samples: result, channelCount };
+    };
+
+    const audioToWav = (audioBuffer) => {
+      const { samples, channelCount } = interleaveChannels(audioBuffer);
+      const pcm = floatTo16BitPcm(samples);
+      const buffer = new ArrayBuffer(44 + pcm.length * 2);
+      const view = new DataView(buffer);
+
+      const writeString = (offset, value) => {
+        for (let i = 0; i < value.length; i += 1) {
+          view.setUint8(offset + i, value.charCodeAt(i));
+        }
+      };
+
+      writeString(0, "RIFF");
+      view.setUint32(4, 36 + pcm.length * 2, true);
+      writeString(8, "WAVE");
+      writeString(12, "fmt ");
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, channelCount, true);
+      view.setUint32(24, audioBuffer.sampleRate, true);
+      view.setUint32(28, audioBuffer.sampleRate * channelCount * 2, true);
+      view.setUint16(32, channelCount * 2, true);
+      view.setUint16(34, 16, true);
+      writeString(36, "data");
+      view.setUint32(40, pcm.length * 2, true);
+
+      let offset = 44;
+      for (let i = 0; i < pcm.length; i += 1) {
+        view.setInt16(offset, pcm[i], true);
+        offset += 2;
+      }
+
+      return new Blob([view], { type: "audio/wav" });
+    };
+
+    const audioToMp3 = (audioBuffer) => {
+      if (!window.lamejs) throw new Error("MP3 编码库加载失败");
+
+      const channelCount = Math.min(audioBuffer.numberOfChannels, 2);
+      const left = floatTo16BitPcm(audioBuffer.getChannelData(0));
+      const right = channelCount > 1 ? floatTo16BitPcm(audioBuffer.getChannelData(1)) : null;
+      const encoder = new lamejs.Mp3Encoder(channelCount, audioBuffer.sampleRate, 128);
+      const chunks = [];
+      const blockSize = 1152;
+
+      for (let i = 0; i < left.length; i += blockSize) {
+        const leftChunk = left.subarray(i, i + blockSize);
+        const mp3Chunk = right
+          ? encoder.encodeBuffer(leftChunk, right.subarray(i, i + blockSize))
+          : encoder.encodeBuffer(leftChunk);
+
+        if (mp3Chunk.length) chunks.push(mp3Chunk);
+      }
+
+      const end = encoder.flush();
+      if (end.length) chunks.push(end);
+
+      return new Blob(chunks, { type: "audio/mpeg" });
+    };
+
+    const convertAudio = async (file, format) => {
+      const audioBuffer = await decodeAudio(file);
+      return format === "wav" ? audioToWav(audioBuffer) : audioToMp3(audioBuffer);
+    };
+
+    const escapeXml = (value) => String(value)
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&apos;");
+
+    const jsonValueToXml = (value, nodeName = "item") => {
+      if (Array.isArray(value)) {
+        return value.map((item) => jsonValueToXml(item, nodeName)).join("");
+      }
+
+      if (value && typeof value === "object") {
+        const children = Object.entries(value).map(([key, child]) => jsonValueToXml(child, key)).join("");
+        return `<${nodeName}>${children}</${nodeName}>`;
+      }
+
+      return `<${nodeName}>${escapeXml(value ?? "")}</${nodeName}>`;
+    };
+
+    const jsonToXml = async (file) => {
+      const json = JSON.parse(await file.text());
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>\n${jsonValueToXml(json, "root")}\n`;
+      return new Blob([xml], { type: "application/xml;charset=utf-8" });
+    };
+
+    const csvToXlsx = async (file) => {
+      if (!window.XLSX) throw new Error("Excel 转换库加载失败");
+
+      const text = await file.text();
+      const workbook = XLSX.read(text, { type: "string" });
+      const output = XLSX.write(workbook, { bookType: "xlsx", type: "array" });
+      return new Blob([output], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    };
+
+    const convertOfficeToPdf = async (file) => {
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const response = await fetch("/api/convert/office-to-pdf", {
+        method: "POST",
+        body: formData
+      });
+
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({ message: "云端转换失败" }));
+        throw new Error(error.detail || error.message || "云端转换失败");
+      }
+
+      return response.blob();
+    };
+
+    const convertFile = async (file, format) => {
+      const extension = normalizeExtension(getExtension(file.name));
+
+      if (premiumOutputs.has(format)) {
+        throw new Error("premium-required");
+      }
+
+      if (cloudOutputs.has(format)) {
+        return convertOfficeToPdf(file);
+      }
+
+      if (imageInputs.has(extension)) {
+        return convertImage(file, format);
+      }
+
+      if (extension === "pdf" && format === "txt") {
+        return extractTextFromPdf(file);
+      }
+
+      if (extension === "pdf" && format === "png_zip") {
+        return pdfToPngZip(file);
+      }
+
+      if (audioInputs.has(extension)) {
+        return convertAudio(file, format);
+      }
+
+      if (extension === "json" && format === "xml") {
+        return jsonToXml(file);
+      }
+
+      if (extension === "csv" && format === "xlsx") {
+        return csvToXlsx(file);
+      }
+
+      throw new Error("暂不支持该格式");
+    };
+
+    const showDownload = (blob, format) => {
+      const extension = format === "png_zip" ? "zip" : getCleanOutputExtension(format);
+      activeObjectUrl = URL.createObjectURL(blob);
+      downloadLink.href = activeObjectUrl;
+      downloadLink.download = `${getBaseName(selectedFile.name)}.${extension}`;
+      downloadLink.classList.remove("hidden");
+      setProgress(100, "转换完成", "文件已准备好下载");
+    };
+
+    const openPremiumModal = () => {
+      premiumModal.classList.remove("hidden");
+      premiumModal.classList.add("flex");
+    };
+
+    const closePremiumModal = () => {
+      premiumModal.classList.add("hidden");
+      premiumModal.classList.remove("flex");
+    };
+
+    const convertSelectedFile = async () => {
+      if (!selectedFile || !formatSelect.value) return;
+
+      const format = formatSelect.value;
+      if (premiumOutputs.has(format)) {
+        openPremiumModal();
+        return;
+      }
+
+      convertButton.disabled = true;
+      downloadLink.classList.add("hidden");
+      if (cloudOutputs.has(format)) {
+        setProgress(16, "云端转换", "正在通过安全代理转换 Office 文件");
+      } else {
+        simulateProgress();
+      }
+
+      try {
+        const blob = await convertFile(selectedFile, format);
+        clearInterval(progressTimer);
+        showDownload(blob, format);
+      } catch (error) {
+        clearInterval(progressTimer);
+        if (error.message === "premium-required") {
+          openPremiumModal();
+        } else {
+          setProgress(100, "转换失败", error.message || "请换一个文件重试");
+        }
+      } finally {
+        convertButton.disabled = false;
+      }
+    };
+
+    dropZone.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", (event) => selectFile(event.target.files[0]));
+    convertButton.addEventListener("click", convertSelectedFile);
+    closeModalButton.addEventListener("click", closePremiumModal);
+    premiumModal.addEventListener("click", (event) => {
+      if (event.target === premiumModal) closePremiumModal();
+    });
+    watchAdButton.addEventListener("click", () => {
+      closePremiumModal();
+      setProgress(100, "等待云端服务", "广告解锁入口已预留");
+    });
+
+    ["dragenter", "dragover"].forEach((eventName) => {
+      dropZone.addEventListener(eventName, (event) => {
+        event.preventDefault();
+        setDropActive(true);
+      });
+    });
+
+    ["dragleave", "drop"].forEach((eventName) => {
+      dropZone.addEventListener(eventName, (event) => {
+        event.preventDefault();
+        setDropActive(false);
+      });
+    });
+
+    dropZone.addEventListener("drop", (event) => {
+      selectFile(event.dataTransfer.files[0]);
+    });
+  </script>
+</body>
+</html>
